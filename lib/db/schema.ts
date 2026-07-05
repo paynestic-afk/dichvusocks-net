@@ -63,58 +63,46 @@ export const verification = pgTable("verification", {
 
 // --- App tables ------------------------------------------------------------
 
-// Wallet balance + credits live on a per-user account row.
-export const accountBalance = pgTable("account_balance", {
-  userId: text("userId").primaryKey(),
-  balance: numeric("balance", { precision: 12, scale: 2 })
-    .notNull()
-    .default("0"),
-  credits: integer("credits").notNull().default(0),
-  createdAt: timestamp("createdAt").notNull().defaultNow(),
-  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
-})
-
-// Product catalog: SOCKS5 plans (daily + credit categories).
-export const plans = pgTable("plans", {
+// Product catalog: SOCKS5 plans (daily/unlimited + list/credit categories).
+export const products = pgTable("products", {
   id: serial("id").primaryKey(),
-  slug: text("slug").notNull().unique(),
-  category: text("category").notNull(), // "daily" | "credit"
   name: text("name").notNull(),
-  dailyLimit: text("dailyLimit").notNull(),
+  category: text("category").notNull(), // "daily" | "list"
+  description: text("description"),
+  durationDays: integer("durationDays"), // null for list plans
+  socksLimit: integer("socksLimit"), // null for unlimited plans
   price: numeric("price", { precision: 10, scale: 2 }).notNull(),
-  durationDays: integer("durationDays"), // null = unlimited (credit plans)
-  credits: integer("credits"), // for credit plans
+  isUnlimited: boolean("isUnlimited").notNull().default(false),
   active: boolean("active").notNull().default(true),
   sortOrder: integer("sortOrder").notNull().default(0),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
 })
 
 // Orders placed by users.
 export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
   userId: text("userId").notNull(),
-  planId: integer("planId").notNull(),
-  planName: text("planName").notNull(),
+  productId: integer("productId").notNull(),
+  productName: text("productName").notNull(),
   category: text("category").notNull(),
-  price: numeric("price", { precision: 10, scale: 2 }).notNull(),
+  amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
   status: text("status").notNull().default("active"), // active | expired | cancelled
-  paymentMethod: text("paymentMethod").notNull().default("balance"),
-  expiresAt: timestamp("expiresAt"), // null for credit plans
+  expiresAt: timestamp("expiresAt"), // null for list plans
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 })
 
-// SOCKS5 proxies assigned to a user (from an order).
+// SOCKS5 proxies (catalog inventory + user-assigned via orderId).
 export const socks = pgTable("socks", {
   id: serial("id").primaryKey(),
-  userId: text("userId").notNull(),
   orderId: integer("orderId").notNull(),
+  userId: text("userId").notNull(), // "catalog" for unassigned inventory
   ip: text("ip").notNull(),
   port: integer("port").notNull(),
-  country: text("country").notNull(),
-  countryCode: text("countryCode").notNull(),
+  country: text("country"),
   region: text("region"),
   city: text("city"),
   status: text("status").notNull().default("live"), // live | dead
-  checkedAt: timestamp("checkedAt").notNull().defaultNow(),
+  checkedAt: timestamp("checkedAt"),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 })
 
@@ -122,9 +110,18 @@ export const socks = pgTable("socks", {
 export const apiKeys = pgTable("api_keys", {
   id: serial("id").primaryKey(),
   userId: text("userId").notNull(),
-  name: text("name").notNull(),
-  key: text("key").notNull().unique(),
-  lastUsedAt: timestamp("lastUsedAt"),
+  apiKey: text("apiKey").notNull().unique(),
+  label: text("label"),
   active: boolean("active").notNull().default(true),
+  lastUsedAt: timestamp("lastUsedAt"),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
+})
+
+// Per-user wallet balance.
+export const wallet = pgTable("wallet", {
+  userId: text("userId").primaryKey(),
+  balance: numeric("balance", { precision: 10, scale: 2 })
+    .notNull()
+    .default("0"),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 })
