@@ -1,0 +1,13 @@
+{
+  "name": "dichvusocks-archive",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local development setup for the archived dichvusocks.net static site",
+  "scripts": {
+    "dev": "serve public --listen tcp://0.0.0.0:3000 --no-clipboard",
+    "start": "serve public --listen tcp://0.0.0.0:3000 --no-clipboard"
+  },
+  "devDependencies": {
+    "serve": "^14.2.6"
+  }
+}
